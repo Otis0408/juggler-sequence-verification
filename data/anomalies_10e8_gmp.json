@@ -1,0 +1,185 @@
+{
+  "task": "10^8 anomaly verification (GMP accelerated)",
+  "all_reached_1": true,
+  "total_time_seconds": 48.21,
+  "max_intermediate_digits": 139486098,
+  "max_intermediate_n": 92502777,
+  "results": [
+    {
+      "n": 7110201,
+      "reached_1": true,
+      "steps": 205,
+      "max_digits": 89981518,
+      "peak_step": 119,
+      "time": 48.06
+    },
+    {
+      "n": 13184021,
+      "reached_1": true,
+      "steps": 275,
+      "max_digits": 81060715,
+      "peak_step": 162,
+      "time": 20.99
+    },
+    {
+      "n": 13782577,
+      "reached_1": true,
+      "steps": 240,
+      "max_digits": 48166071,
+      "peak_step": 158,
+      "time": 13.32
+    },
+    {
+      "n": 21352277,
+      "reached_1": true,
+      "steps": 221,
+      "max_digits": 10965676,
+      "peak_step": 73,
+      "time": 3.53
+    },
+    {
+      "n": 21483249,
+      "reached_1": true,
+      "steps": 170,
+      "max_digits": 23428343,
+      "peak_step": 83,
+      "time": 6.76
+    },
+    {
+      "n": 29225675,
+      "reached_1": true,
+      "steps": 189,
+      "max_digits": 34429458,
+      "peak_step": 111,
+      "time": 19.33
+    },
+    {
+      "n": 38830719,
+      "reached_1": true,
+      "steps": 238,
+      "max_digits": 12627960,
+      "peak_step": 141,
+      "time": 6.33
+    },
+    {
+      "n": 55905923,
+      "reached_1": true,
+      "steps": 219,
+      "max_digits": 48287974,
+      "peak_step": 128,
+      "time": 17.44
+    },
+    {
+      "n": 56261531,
+      "reached_1": true,
+      "steps": 254,
+      "max_digits": 105780486,
+      "peak_step": 92,
+      "time": 39.17
+    },
+    {
+      "n": 58579897,
+      "reached_1": true,
+      "steps": 289,
+      "max_digits": 13961462,
+      "peak_step": 87,
+      "time": 4.43
+    },
+    {
+      "n": 62185425,
+      "reached_1": true,
+      "steps": 183,
+      "max_digits": 63036381,
+      "peak_step": 88,
+      "time": 25.76
+    },
+    {
+      "n": 63747389,
+      "reached_1": true,
+      "steps": 284,
+      "max_digits": 59918030,
+      "peak_step": 96,
+      "time": 34.7
+    },
+    {
+      "n": 68299951,
+      "reached_1": true,
+      "steps": 134,
+      "max_digits": 10976210,
+      "peak_step": 62,
+      "time": 2.73
+    },
+    {
+      "n": 68686123,
+      "reached_1": true,
+      "steps": 178,
+      "max_digits": 39571337,
+      "peak_step": 76,
+      "time": 16.81
+    },
+    {
+      "n": 69438535,
+      "reached_1": true,
+      "steps": 216,
+      "max_digits": 32583162,
+      "peak_step": 127,
+      "time": 15.46
+    },
+    {
+      "n": 71765961,
+      "reached_1": true,
+      "steps": 132,
+      "max_digits": 12551053,
+      "peak_step": 84,
+      "time": 8.11
+    },
+    {
+      "n": 72717587,
+      "reached_1": true,
+      "steps": 159,
+      "max_digits": 33043033,
+      "peak_step": 62,
+      "time": 8.25
+    },
+    {
+      "n": 79843861,
+      "reached_1": true,
+      "steps": 291,
+      "max_digits": 81060715,
+      "peak_step": 178,
+      "time": 19.75
+    },
+    {
+      "n": 92502777,
+      "reached_1": true,
+      "steps": 191,
+      "max_digits": 139486098,
+      "peak_step": 117,
+      "time": 37.71
+    },
+    {
+      "n": 92945875,
+      "reached_1": true,
+      "steps": 199,
+      "max_digits": 50921952,
+      "peak_step": 82,
+      "time": 17.5
+    },
+    {
+      "n": 92982625,
+      "reached_1": true,
+      "steps": 186,
+      "max_digits": 28644216,
+      "peak_step": 86,
+      "time": 14.57
+    },
+    {
+      "n": 98896451,
+      "reached_1": true,
+      "steps": 246,
+      "max_digits": 12627960,
+      "peak_step": 149,
+      "time": 6.46
+    }
+  ]
+}

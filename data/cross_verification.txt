@@ -1,0 +1,66 @@
+JUGGLER SEQUENCE — INDEPENDENT CROSS-VERIFICATION
+Date: 2026-03-19 15:57:12
+gmpy2 version: 2.3.0
+Method 1: isqrt(n**3)  [Python pow + gmpy2 isqrt]
+Method 2: isqrt(mpz*mpz*mpz)  [pure gmpy2 arithmetic]
+
+n = 92502777
+  Methods match:    YES
+  Total steps:      191
+  Max value digits: 139486096
+  Peak at step:     117
+  Reached 1:        YES
+  Time method1:     31.109s
+  Time method2:     31.510s
+
+n = 7110201
+  Methods match:    YES
+  Total steps:      205
+  Max value digits: 89981517
+  Peak at step:     119
+  Reached 1:        YES
+  Time method1:     39.308s
+  Time method2:     39.382s
+
+n = 275485
+  Methods match:    YES
+  Total steps:      225
+  Max value digits: 1909410
+  Peak at step:     148
+  Reached 1:        YES
+  Time method1:     0.210s
+  Time method2:     0.229s
+
+n = 48443
+  Methods match:    YES
+  Total steps:      157
+  Max value digits: 972463
+  Peak at step:     60
+  Reached 1:        YES
+  Time method1:     0.125s
+  Time method2:     0.125s
+
+n = 24583
+  Methods match:    YES
+  Total steps:      9
+  Max value digits: 7
+  Peak at step:     1
+  Reached 1:        YES
+  Time method1:     0.000s
+  Time method2:     0.000s
+
+
+======================================================================
+  SUMMARY
+======================================================================
+
+         Start   Match    Steps   MaxDigits   PeakStep   Reached1
+  ------------  ------  -------  ----------  ---------  ---------
+      92502777     YES      191   139486096        117        YES
+       7110201     YES      205    89981517        119        YES
+        275485     YES      225     1909410        148        YES
+         48443     YES      157      972463         60        YES
+         24583     YES        9           7          1        YES
+
+  VERDICT: Independent cross-verification confirms: ALL 5 extreme cases produce identical sequences under both methods. Every step matches exactly. All sequences terminate at 1.
+

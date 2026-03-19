@@ -1,0 +1,109 @@
+========================================================================
+TASK 1: Random Baseline Comparison — Peak Position Ratio (s*/L)
+========================================================================
+
+Juggler actual sequences (reached_1=True): 35156
+Random Juggler-like sequences generated: 10000
+
+Distribution statistics:
+  Juggler actual (s*/L):
+    Count    = 35156
+    Mean     = 0.458026
+    Std      = 0.119701
+    Median   = 0.445783
+    Min      = 0.101852
+    Max      = 0.859031
+    Q25      = 0.372340
+    Q75      = 0.542553
+
+  Random model (s*/L):
+    Count    = 10000
+    Mean     = 0.000614
+    Std      = 0.001132
+    Median   = 0.000200
+    Min      = 0.000000
+    Max      = 0.017197
+    Q25      = 0.000000
+    Q75      = 0.000800
+
+Kolmogorov-Smirnov two-sample test:
+  KS statistic = 1.000000
+  p-value      = 0.00e+00
+  Conclusion: The two distributions are SIGNIFICANTLY different (p < 0.001).
+  The Juggler s*/L pattern is NOT a random artifact.
+
+Mann-Whitney U test (robustness check):
+  U statistic  = 351560000.0
+  p-value      = 0.00e+00
+
+========================================================================
+TASK 2: Low vs High Peak Ratio Groups (threshold = 0.35)
+========================================================================
+
+Total extreme cases: 35178
+Low ratio group  (peak_ratio < 0.35):  6724
+High ratio group (peak_ratio >= 0.35): 28454
+
+  --- Low Ratio Group (< 0.35) ---
+    Count:              6724
+    Reached 1:          6724/6724 (100.0%)
+    Avg steps:          124.88
+    Median steps:       121.0
+    Std steps:          34.10
+    Avg peak digits:    50418.0
+    Median peak digits: 18794.5
+    Std peak digits:    246082.3
+    Peak ratio mean:    0.292003
+    Peak ratio median:  0.302326
+    Peak ratio std:     0.045371
+    Peak ratio min:     0.101852
+    Peak ratio max:     0.349727
+    Peak ratio Q25:     0.262195
+    Peak ratio Q75:     0.328671
+
+  --- High Ratio Group (>= 0.35) ---
+    Count:              28454
+    Reached 1:          28432/28454 (99.9%)
+    Avg steps:          115.27
+    Median steps:       108.0
+    Std steps:          36.70
+    Avg peak digits:    84396.7
+    Median peak digits: 20121.0
+    Std peak digits:    468126.8
+    Peak ratio mean:    0.497679
+    Peak ratio median:  0.480769
+    Peak ratio std:     0.096736
+    Peak ratio min:     0.350000
+    Peak ratio max:     1.000000
+    Peak ratio Q25:     0.422414
+    Peak ratio Q75:     0.563830
+
+KS test on steps between groups: stat=0.1753, p=1.06e-146
+KS test on peak_digits between groups: stat=0.0820, p=2.81e-32
+
+========================================================================
+TASK 3: Cross-Validation — Top 10 Starting Values (gmpy2)
+========================================================================
+
+           n | Steps1        Peak1   PS1    R1 | Steps2        Peak2   PS2    R2 | Match | Time(s)
+---------------------------------------------------------------------------------------------------------
+    92502777 |    191    139486096   117     Y |    191    139486096   117     Y |   YES | 201.81
+    56261531 |    254    105780485    92     Y |    254    105780485    92     Y |   YES | 198.47
+     7110201 |    205     89981517   119     Y |    205     89981517   119     Y |   YES | 250.19
+    13184021 |    275     81060713   162     Y |    275     81060713   162     Y |   YES | 87.82
+    79843861 |    291     81060713   178     Y |    291     81060713   178     Y |   YES | 87.80
+    62185425 |    183     63036380    88     Y |    183     63036380    88     Y |   YES | 113.94
+    63747389 |    284     59918029    96     Y |    284     59918029    96     Y |   YES | 165.44
+    92945875 |    199     50921952    82     Y |    199     50921952    82     Y |   YES | 84.05
+    55905923 |    219     48287973   128     Y |    219     48287973   128     Y |   YES | 71.87
+    13782577 |    240     48166070   158     Y |    240     48166070   158     Y |   YES | 53.59
+
+All 10 cases consistent between Method 1 and Method 2: YES
+
+Method 1: isqrt(n**3)
+Method 2: isqrt(mpz(n) * mpz(n) * mpz(n))
+Steps = total steps; Peak = max intermediate digit count; PS = peak step; R = reached 1
+
+========================================================================
+Analysis complete.
+========================================================================
