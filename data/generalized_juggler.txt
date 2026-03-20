@@ -1,0 +1,340 @@
+================================================================================
+  GENERALIZED JUGGLER SEQUENCE: VALIDATION OF LAMBDA HEURISTIC FORMULA
+================================================================================
+
+Date: 2026-03-20 02:27:45
+Range: odd n from 3 to 100,000
+Max steps: 2000, Max digits: 500,000
+
+Generalized Juggler J(alpha):
+  Even n -> floor(n^(1/2))
+  Odd n  -> floor(n^alpha)
+
+Two formulas tested:
+  HEURISTIC:  lambda = p_even * ln(2) - p_odd * ln(alpha)
+  CORRECTED:  lambda = -(p_even * mu_even + p_odd * mu_odd)
+    where mu_even, mu_odd are empirically measured per-step
+    log(D_{s+1}/D_s) averages for even and odd steps.
+
+================================================================================
+  ALPHA = 1.25
+================================================================================
+
+  Total tested:  49999
+  Converged:     43422 (86.85%)
+  Diverged:      0
+  Timeout:       6577
+  Max digits:    21
+  Analyzed:      9063
+  Time:          25.0s
+
+  --- All analyzed (n=9063) ---
+  p_even:  0.4952  |  p_odd: 0.5048
+  R^2:     0.5114
+
+  Empirical per-step log-digit changes:
+    mu_even (measured):  -0.456946  (theory: -0.693147 = -ln2)
+    mu_odd  (measured):  0.187550  (theory: 0.223144 = ln(1.25))
+    Ratio mu_even/(-ln2): 0.6592
+    Ratio mu_odd/ln(alpha): 0.8405
+
+  lambda_observed:   0.079814 (std=0.032125, median=0.070608)
+  lambda_heuristic:  0.230583  error: 65.39%
+  lambda_corrected:  0.131590  error: 39.35%
+    Per-case corrected error: mean=40.99%, median=42.98%
+
+  --- High quality (R^2>0.7, decay>=20) (n=287) ---
+  p_even:  0.4606  |  p_odd: 0.5394
+  R^2:     0.7553
+
+  Empirical per-step log-digit changes:
+    mu_even (measured):  -0.485444  (theory: -0.693147 = -ln2)
+    mu_odd  (measured):  0.189782  (theory: 0.223144 = ln(1.25))
+    Ratio mu_even/(-ln2): 0.7003
+    Ratio mu_odd/ln(alpha): 0.8505
+
+  lambda_observed:   0.097541 (std=0.019358, median=0.097405)
+  lambda_heuristic:  0.198876  error: 50.95%
+  lambda_corrected:  0.121209  error: 19.53%
+    Per-case corrected error: mean=20.03%, median=21.24%
+
+  Top cases by max_digits:
+           n   max_d  steps  decay    p_e   lam_obs     lam_h     lam_c     R2
+       14707      21     35     29  0.429   0.07616   0.16955   0.10873  0.747
+       15165      21     31     25  0.458   0.07459   0.19682   0.12686  0.454
+        2103      20     32     25  0.458   0.10228   0.19682   0.12482  0.777
+        2789      20     40     25  0.458   0.07189   0.19682   0.12482  0.548
+        9865      20     23     17  0.562   0.12564   0.29227   0.18723  0.506
+        9921      20     23     17  0.562   0.15832   0.29227   0.18723  0.786
+       10289      20     23     17  0.562   0.12564   0.29227   0.18723  0.506
+       10313      20     31     25  0.458   0.05604   0.19682   0.12482  0.380
+
+================================================================================
+  ALPHA = 1.5
+================================================================================
+
+  Total tested:  49999
+  Converged:     49999 (100.00%)
+  Diverged:      0
+  Timeout:       0
+  Max digits:    25
+  Analyzed:      12372
+  Time:          2.3s
+
+  --- All analyzed (n=12372) ---
+  p_even:  0.5931  |  p_odd: 0.4069
+  R^2:     0.6434
+
+  Empirical per-step log-digit changes:
+    mu_even (measured):  -0.476667  (theory: -0.693147 = -ln2)
+    mu_odd  (measured):  0.310445  (theory: 0.405465 = ln(1.5))
+    Ratio mu_even/(-ln2): 0.6877
+    Ratio mu_odd/ln(alpha): 0.7657
+
+  lambda_observed:   0.114212 (std=0.040251, median=0.110192)
+  lambda_heuristic:  0.246075  error: 53.59%
+  lambda_corrected:  0.156357  error: 26.95%
+    Per-case corrected error: mean=28.62%, median=28.73%
+
+  --- High quality (R^2>0.7, decay>=20) (n=1256) ---
+  p_even:  0.5637  |  p_odd: 0.4363
+  R^2:     0.7690
+
+  Empirical per-step log-digit changes:
+    mu_even (measured):  -0.491562  (theory: -0.693147 = -ln2)
+    mu_odd  (measured):  0.311783  (theory: 0.405465 = ln(1.5))
+    Ratio mu_even/(-ln2): 0.7092
+    Ratio mu_odd/ln(alpha): 0.7690
+
+  lambda_observed:   0.114379 (std=0.018366, median=0.115355)
+  lambda_heuristic:  0.213806  error: 46.50%
+  lambda_corrected:  0.141050  error: 18.91%
+    Per-case corrected error: mean=19.01%, median=19.29%
+
+  Top cases by max_digits:
+           n   max_d  steps  decay    p_e   lam_obs     lam_h     lam_c     R2
+         163      25     43     30  0.517   0.06840   0.16278   0.11100  0.655
+         891      25     45     30  0.517   0.06840   0.16278   0.11100  0.655
+        1355      25     23     19  0.611   0.08399   0.26591   0.17883  0.305
+        1411      25     34     30  0.517   0.06602   0.16278   0.11100  0.673
+        2017      25     36     24  0.565   0.11252   0.21549   0.13995  0.644
+        2081      25     42     30  0.517   0.06840   0.16278   0.11100  0.655
+        5349      25     39     30  0.517   0.06319   0.16278   0.11100  0.452
+        5407      25     39     30  0.517   0.06602   0.16278   0.11100  0.673
+
+================================================================================
+  ALPHA = 1.75
+================================================================================
+
+  Total tested:  49999
+  Converged:     49999 (100.00%)
+  Diverged:      0
+  Timeout:       0
+  Max digits:    28
+  Analyzed:      16521
+  Time:          3.4s
+
+  --- All analyzed (n=16521) ---
+  p_even:  0.6475  |  p_odd: 0.3525
+  R^2:     0.6280
+
+  Empirical per-step log-digit changes:
+    mu_even (measured):  -0.517242  (theory: -0.693147 = -ln2)
+    mu_odd  (measured):  0.473415  (theory: 0.559616 = ln(1.75))
+    Ratio mu_even/(-ln2): 0.7462
+    Ratio mu_odd/ln(alpha): 0.8460
+
+  lambda_observed:   0.124765 (std=0.053312, median=0.121687)
+  lambda_heuristic:  0.251604  error: 50.41%
+  lambda_corrected:  0.168079  error: 25.77%
+    Per-case corrected error: mean=28.24%, median=27.33%
+
+  --- High quality (R^2>0.7, decay>=20) (n=2141) ---
+  p_even:  0.6242  |  p_odd: 0.3758
+  R^2:     0.7625
+
+  Empirical per-step log-digit changes:
+    mu_even (measured):  -0.535862  (theory: -0.693147 = -ln2)
+    mu_odd  (measured):  0.497750  (theory: 0.559616 = ln(1.75))
+    Ratio mu_even/(-ln2): 0.7731
+    Ratio mu_odd/ln(alpha): 0.8895
+
+  lambda_observed:   0.125314 (std=0.026305, median=0.118793)
+  lambda_heuristic:  0.222388  error: 43.65%
+  lambda_corrected:  0.147454  error: 15.01%
+    Per-case corrected error: mean=16.39%, median=16.44%
+
+  Top cases by max_digits:
+           n   max_d  steps  decay    p_e   lam_obs     lam_h     lam_c     R2
+         243      28     40     21  0.650   0.11762   0.25468   0.16661  0.590
+         343      28     27     17  0.688   0.15787   0.30166   0.20826  0.583
+         563      28     45     24  0.609   0.10299   0.20294   0.14488  0.703
+         723      28     24     21  0.650   0.15416   0.25468   0.16661  0.775
+         725      28     24     21  0.650   0.16007   0.25468   0.16661  0.818
+         727      28     24     21  0.650   0.17865   0.25468   0.16661  0.828
+         733      28     24     21  0.650   0.12241   0.25468   0.16661  0.661
+         739      28     33     30  0.586   0.09602   0.17476   0.11490  0.825
+
+================================================================================
+  ALPHA = 2.0
+================================================================================
+
+  Total tested:  49999
+  Converged:     14118 (28.24%)
+  Diverged:      0
+  Timeout:       35881
+  Max digits:    32
+  Analyzed:      0
+  Time:          35.9s
+
+  Too few analyzed (0)
+
+================================================================================
+  ALPHA = 2.5
+================================================================================
+
+  Total tested:  49999
+  Converged:     26132 (52.27%)
+  Diverged:      0
+  Timeout:       23867
+  Max digits:    1867
+  Analyzed:      7282
+  Time:          46.4s
+
+  --- All analyzed (n=7282) ---
+  p_even:  0.7237  |  p_odd: 0.2763
+  R^2:     0.4921
+
+  Empirical per-step log-digit changes:
+    mu_even (measured):  -0.562431  (theory: -0.693147 = -ln2)
+    mu_odd  (measured):  0.840098  (theory: 0.916291 = ln(2.5))
+    Ratio mu_even/(-ln2): 0.8114
+    Ratio mu_odd/ln(alpha): 0.9168
+
+  lambda_observed:   0.106131 (std=0.050755, median=0.101302)
+  lambda_heuristic:  0.248380  error: 57.27%
+  lambda_corrected:  0.174843  error: 39.30%
+    Per-case corrected error: mean=41.55%, median=42.77%
+
+  --- High quality (R^2>0.7, decay>=20) (n=246) ---
+  p_even:  0.7434  |  p_odd: 0.2566
+  R^2:     0.7557
+
+  Empirical per-step log-digit changes:
+    mu_even (measured):  -0.577900  (theory: -0.693147 = -ln2)
+    mu_odd  (measured):  0.863843  (theory: 0.916291 = ln(2.5))
+    Ratio mu_even/(-ln2): 0.8337
+    Ratio mu_odd/ln(alpha): 0.9428
+
+  lambda_observed:   0.160066 (std=0.031319, median=0.165856)
+  lambda_heuristic:  0.280105  error: 42.85%
+  lambda_corrected:  0.207894  error: 23.01%
+    Per-case corrected error: mean=23.20%, median=23.35%
+
+  Top cases by max_digits:
+           n   max_d  steps  decay    p_e   lam_obs     lam_h     lam_c     R2
+       22423     922    107     60  0.661   0.08187   0.14758   0.11570  0.820
+       46939     922    128     60  0.661   0.08187   0.14758   0.11570  0.820
+       69421     861     70     39  0.711   0.15723   0.22726   0.17784  0.757
+       90717     861     77     39  0.711   0.15723   0.22726   0.17784  0.757
+       66683     837     65     27  0.769   0.16932   0.32174   0.25884  0.674
+       87055     837     72     27  0.769   0.16932   0.32174   0.25884  0.674
+       15465     710    132     87  0.628   0.03462   0.09429   0.07634  0.423
+       22639     605     81     45  0.682   0.09059   0.18105   0.14557  0.591
+
+
+================================================================================
+  SUMMARY TABLE
+================================================================================
+
+Table 1: Convergence and parity statistics
+ alpha    conv%   #anal    #hq   p_even   p_odd
+---------------------------------------------
+  1.25    86.85    9063    287   0.4952  0.5048
+  1.50   100.00   12372   1256   0.5931  0.4069
+  1.75   100.00   16521   2141   0.6475  0.3525
+  2.00    28.24       0    ---      ---     ---
+  2.50    52.27    7282    246   0.7237  0.2763
+
+Table 2: Empirical vs theoretical per-step digit-change factors
+ alpha   mu_e(meas)   mu_e(theo)   ratio_e   mu_o(meas)   mu_o(theo)   ratio_o
+--------------------------------------------------------------------------------
+  1.25    -0.456946    -0.693147    0.6592     0.187550     0.223144    0.8405
+  1.50    -0.476667    -0.693147    0.6877     0.310445     0.405465    0.7657
+  1.75    -0.517242    -0.693147    0.7462     0.473415     0.559616    0.8460
+  2.00          ---          ---       ---          ---          ---       ---
+  2.50    -0.562431    -0.693147    0.8114     0.840098     0.916291    0.9168
+
+Table 3: Lambda comparison -- heuristic vs corrected vs observed
+ alpha    lam_obs   lam_heur   err_h%   lam_corr   err_c%     R^2
+-----------------------------------------------------------------
+  1.25   0.079814   0.230583   65.39%   0.131590   39.35%  0.5114
+  1.50   0.114212   0.246075   53.59%   0.156357   26.95%  0.6434
+  1.75   0.124765   0.251604   50.41%   0.168079   25.77%  0.6280
+  2.00        ---        ---      ---        ---      ---     ---
+  2.50   0.106131   0.248380   57.27%   0.174843   39.30%  0.4921
+
+================================================================================
+  THEORETICAL DISCUSSION
+================================================================================
+
+1. THE HEURISTIC FORMULA
+
+  lambda_heuristic = p_even * ln(2) - p_odd * ln(alpha)
+
+  This assumes digit count changes by EXACT factors:
+    Even step: D -> D/2     (exact for large D)
+    Odd step:  D -> D*alpha  (exact for large D)
+
+  But for small digit counts (D < 30), floor effects cause deviations.
+
+  Heuristic formula: mean relative error = 56.66%
+  Corrected formula: mean relative error = 32.84%
+
+2. WHY THE HEURISTIC OVERESTIMATES
+
+  The measured per-step factors reveal the issue:
+    alpha=1.25: mu_even=-0.4569 vs -ln2=-0.6931 | mu_odd=0.1876 vs ln(alpha)=0.2231
+    alpha=1.50: mu_even=-0.4767 vs -ln2=-0.6931 | mu_odd=0.3104 vs ln(alpha)=0.4055
+    alpha=1.75: mu_even=-0.5172 vs -ln2=-0.6931 | mu_odd=0.4734 vs ln(alpha)=0.5596
+    alpha=2.50: mu_even=-0.5624 vs -ln2=-0.6931 | mu_odd=0.8401 vs ln(alpha)=0.9163
+
+  For small numbers:
+    - sqrt reduces digits by LESS than factor 2 (floor effect adds ~0.5)
+    - n^alpha increases digits by LESS than factor alpha (floor truncation)
+  Both effects reduce the net decay rate compared to the asymptotic formula.
+
+3. THE CORRECTED FORMULA
+
+  lambda_corrected = -(p_even * mu_even_empirical + p_odd * mu_odd_empirical)
+
+  The corrected formula still has 32.8% mean error,
+  suggesting that the i.i.d. step assumption breaks down:
+  consecutive steps are correlated.
+
+4. CONVERGENCE BOUNDARY
+
+  lambda > 0 requires p_even > ln(alpha)/(ln(2)+ln(alpha))
+    alpha=1.25: threshold=0.2435, observed p_even=0.4952 OK
+    alpha=1.50: threshold=0.3691, observed p_even=0.5931 OK
+    alpha=1.75: threshold=0.4467, observed p_even=0.6475 OK
+    alpha=2.00: threshold=0.5000, observed p_even=N/A
+    alpha=2.50: threshold=0.5693, observed p_even=0.7237 OK
+
+5. SPECIAL NOTE: ALPHA = 2.0
+
+  For alpha=2.0 (odd step: n^2 = n*n), no sequences had enough
+  decay length for analysis. This is because n^2 grows so fast
+  that sequences either reach 1 very quickly (few steps) or
+  get stuck in long timeout cycles. The convergence rate is only 28%.
+  The threshold p_even > 0.5 is right at the boundary.
+
+================================================================================
+  FINAL VERDICT
+================================================================================
+
+  The simple heuristic formula lambda = p_even*ln(2) - p_odd*ln(alpha)
+  shows 57% error across alpha values tested.
+
+  The corrected formula does not dramatically improve accuracy,
+  suggesting deeper structural issues beyond simple per-step factors.
