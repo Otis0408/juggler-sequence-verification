@@ -1,0 +1,108 @@
+Reviewer Improvements: Supplementary Analysis Results
+======================================================================
+Generated: 2026-03-20 13:06:59
+Data source: verification_100000000.json (35,178 extreme cases)
+
+TASK 1: floor(sqrt(n)) Parity Verification for Million-Digit Cases
+======================================================================
+
+Dataset: 351 extreme cases with max_digits > 1,000,000
+  (from 35178 total extreme cases with max_digits > 10,000)
+
+floor(sqrt(n)) parity:
+  Odd:     164  (46.72%)
+  Even:    187  (53.28%)
+
+Comparison:
+  Million-digit cases:   46.72% have odd floor(sqrt(n))
+  All 35,178 extreme:    53.26% have odd floor(sqrt(n))
+  Random odd numbers:    50.00% expected
+
+Consecutive odd steps from n:
+  Mean:  4.95
+  Min:   1
+  Max:   26
+  Median: 4
+
+Distribution of consecutive odd steps:
+    1 steps:   56 cases (16.0%)
+    2 steps:   54 cases (15.4%)
+    3 steps:   42 cases (12.0%)
+    4 steps:   36 cases (10.3%)
+    5 steps:   43 cases (12.3%)
+    6 steps:   26 cases (7.4%)
+    7 steps:   24 cases (6.8%)
+    8 steps:   16 cases (4.6%)
+    9 steps:   13 cases (3.7%)
+    10 steps:    8 cases (2.3%)
+    11 steps:   15 cases (4.3%)
+    12 steps:    2 cases (0.6%)
+    13 steps:    6 cases (1.7%)
+    14 steps:    2 cases (0.6%)
+    15 steps:    3 cases (0.9%)
+    16 steps:    1 cases (0.3%)
+    19 steps:    2 cases (0.6%)
+    21 steps:    1 cases (0.3%)
+    26 steps:    1 cases (0.3%)
+
+Computation time: 0.0s
+
+
+TASK 2: D(N) Intermediate Sampling Points (Observation 1)
+======================================================================
+
+             N      record_n          D(N)   log10(D(N))
+----------------------------------------------------------
+        50,000        48,443       972,463        5.9879
+       100,000        48,443       972,463        5.9879
+       200,000        48,443       972,463        5.9879
+       500,000       275,485     1,909,410        6.2809
+     1,000,000       275,485     1,909,410        6.2809
+     2,000,000     1,267,909     1,952,329        6.2906
+     5,000,000     2,264,915     2,855,584        6.4557
+    10,000,000     7,110,201    12,974,161        7.1131
+    20,000,000     7,110,201    12,974,161        7.1131
+    50,000,000    21,483,249    15,618,895        7.1937
+   100,000,000    68,686,123    15,633,121        7.1940
+
+Power-law fit:  D(N) ~ 5.6263e+03 * N^0.4395
+  alpha = 0.4395 +/- 0.0501
+  R^2   = 0.895141
+  p-value = 1.06e-05
+
+Interpretation: The exponent alpha ~ 0.44 suggests that
+  the maximum intermediate digit count grows roughly as N^0.44.
+
+
+TASK 3: Post-Peak Decay Comparison (Fig. 5)
+======================================================================
+
+Selected cases:
+
+  Smooth (high R²):
+    n             = 8,685,847
+    Total steps   = 165
+    Peak step     = 79
+    Max digits    = 486,622
+    peak/steps    = 0.479
+    lambda        = 0.153406
+    R^2           = 0.925708
+    Compute time  = 0.1s
+
+  Staircase (low R²):
+    n             = 44,170,959
+    Total steps   = 170
+    Peak step     = 49
+    Max digits    = 495,322
+    peak/steps    = 0.288
+    lambda        = 0.096573
+    R^2           = 0.913409
+    Compute time  = 0.1s
+
+Observation:
+  The smooth case (R^2 = 0.9257) shows near-perfect
+  exponential decay, while the staircase case (R^2 = 0.9134)
+  exhibits plateau-and-drop behavior, characteristic of trajectories
+  that spend extended intervals near even values.
+
+Figure saved as: fig5_decay_comparison.{pdf,png}
