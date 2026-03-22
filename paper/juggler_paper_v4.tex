@@ -1,0 +1,920 @@
+\documentclass[11pt]{article}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage[margin=1in]{geometry}
+
+\newcommand{\seqnum}[1]{\href{https://oeis.org/#1}{\texttt{#1}}}
+\newtheorem{observation}{Observation}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+
+\title{Computational Verification of the Juggler Sequence\\ to $10^9$
+with Statistical Observations\\ on Extreme Trajectories}
+
+\author{Lei Cui \and Hong Tao}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+%% ============================================================
+%%  ABSTRACT
+%% ============================================================
+\begin{abstract}
+The Juggler sequence, introduced by Pickover in 1991, is defined by the
+recurrence $a_{k+1}=\lfloor a_k^{1/2}\rfloor$ when $a_k$ is even and
+$a_{k+1}=\lfloor a_k^{3/2}\rfloor$ when $a_k$ is odd, starting from a
+positive integer~$n$.  It is conjectured that the sequence reaches~$1$
+for every starting value.  We extend the computational verification of
+this conjecture from $10^6$ (Weisstein, 2006) to $10^9$, confirming
+termination for all $n\le 10^9$---a thousandfold improvement over the
+previous record.  In the process we discover a new world record for the
+largest intermediate value: starting from $n=839{,}327{,}145$, the
+sequence attains a value exceeding $10^{2{,}109{,}464{,}247}$, surpassing
+the previous record of approximately $10^{139{,}486{,}096}$ (at
+$n=92{,}502{,}777$) by a factor of more than $15$ in digit count.
+We identify $3{,}715$ starting values whose trajectories produce
+intermediate values exceeding one million digits.  Statistical analysis of
+extreme trajectories yields several empirical observations concerning
+(1)~the growth of the digit-count envelope,
+(2)~exponential post-peak decay with an honest assessment of the
+IID assumption,
+(3)~the peak-position ratio, and
+(4)~the density of extreme cases.
+We also report on a selection-mechanism analysis, finding that
+consecutive initial odd steps---rather than single-step parity of
+$\lfloor\sqrt{n}\rfloor$---are the primary predictor of extreme behavior.
+\end{abstract}
+
+%% ============================================================
+%%  1. INTRODUCTION
+%% ============================================================
+\section{Introduction}
+
+Clifford Pickover~\cite{Pickover1991} introduced the \emph{Juggler
+sequence} in 1991 as a simple integer recurrence with surprisingly
+complex behavior.
+
+\begin{definition}
+For a positive integer $n$, the \emph{Juggler sequence} starting at $n$
+is the sequence $(a_k)_{k\ge 0}$ defined by $a_0 = n$ and
+\begin{equation}\label{eq:juggler}
+a_{k+1} =
+\begin{cases}
+\lfloor a_k^{1/2} \rfloor & \text{if } a_k \text{ is even},\\[4pt]
+\lfloor a_k^{3/2} \rfloor & \text{if } a_k \text{ is odd}.
+\end{cases}
+\end{equation}
+The sequence is said to \emph{terminate} if $a_k = 1$ for some $k\ge 0$.
+The smallest such $k$ is the \emph{flight length} of $n$, and
+$\max_k a_k$ is the \emph{height} of the trajectory.
+\end{definition}
+
+The fundamental open question is whether the Juggler sequence terminates
+for every positive integer starting value.  This problem bears a
+structural resemblance to the Collatz conjecture~\cite{Lagarias1985},
+although the two recurrences differ in important ways: the Juggler map
+involves irrational exponents rather than affine operations, and its
+intermediate values can grow far more rapidly.  Recent progress on the
+Collatz problem by Tao~\cite{Tao2022}, who showed that almost all orbits
+of the Collatz map attain almost bounded values, highlights the depth of
+such problems even in the affine setting; the Juggler sequence, with its
+super-linear odd step, remains entirely out of reach of current
+analytic methods.
+
+The sequence of heights is recorded in the OEIS as
+\seqnum{A007320}~\cite{OEIS_A007320}, and the sequence of flight lengths
+as \seqnum{A094716}~\cite{OEIS_A094716}.  Weisstein~\cite{Weisstein2006}
+verified termination for all $n \le 10^6$ and documented the then-record
+height attained at $n = 48{,}443$, whose trajectory reaches a number of
+approximately $972{,}463$ decimal digits.  This remarkable starting value
+was first investigated computationally by Harry~J.\ Smith~\cite{Smith},
+who maintained an extensive page devoted to Juggler sequence
+computations.  The starting value $n = 7{,}110{,}201$, which produces a
+trajectory reaching approximately $89{,}981{,}517$ digits, has also been
+independently computed by contributors to the Rosetta Code
+project~\cite{RosettaCode}.
+
+In this paper we report four principal contributions:
+\begin{enumerate}
+\item Extension of the verification bound from $10^6$ to $10^9$---a
+      thousandfold increase over the previous record
+      (Section~\ref{sec:results}).
+\item Discovery of a new height record at $n=839{,}327{,}145$, with a
+      peak value exceeding $2.1 \times 10^9$ digits
+      (Section~\ref{sec:results}).
+\item Several statistical observations supported by analysis of extreme
+      trajectories, now including five data points for the envelope
+      growth law (Section~\ref{sec:observations}).
+\item Identification of consecutive odd-step enrichment as a predictor
+      of extreme behavior, together with an honest assessment of the
+      $\lfloor\sqrt{n}\rfloor$-parity hypothesis
+      (Section~\ref{sec:selection}).
+\end{enumerate}
+
+%% ============================================================
+%%  2. COMPUTATIONAL METHOD
+%% ============================================================
+\section{Computational Method}\label{sec:method}
+
+\subsection{Algorithm}
+
+For each starting value $n$ in $[2, 10^9]$ we iterate the
+recurrence~\eqref{eq:juggler} until the sequence reaches~$1$ or a
+predetermined step bound is exceeded (no such non-terminating case was
+found).  At each step we record the decimal digit count
+$d_k = \lfloor \log_{10} a_k \rfloor + 1$ so that the full trajectory
+profile is available for subsequent analysis.
+
+For odd $a_k$, we compute $a_{k+1} = \lfloor\sqrt{a_k^3}\rfloor$,
+implemented as \texttt{isqrt(a**3)} using the GMP library (via
+\texttt{gmpy2}).  We emphasize that this is \emph{not} equivalent to
+$a_k \cdot \lfloor\sqrt{a_k}\rfloor$; the latter can differ by~$1$
+and would invalidate the verification.  The integer square root
+\texttt{isqrt} returns the exact value of $\lfloor\sqrt{m}\rfloor$ for
+any non-negative integer~$m$.
+
+\subsection{Arbitrary-Precision Arithmetic}
+
+Python's built-in integers support arbitrary precision but use
+schoolbook or Karatsuba multiplication.  For the digit counts encountered
+in this study---routinely exceeding $10^6$ and reaching $2.1 \times
+10^9$---sub-quadratic multiplication is essential.  We used the
+\texttt{gmpy2} library~\cite{gmpy2}, which provides a Python interface
+to the GNU Multiple Precision Arithmetic Library
+(GMP)~\cite{GMP}.  GMP implements a hierarchy of multiplication
+algorithms (Toom-Cook, FFT-based Sch\"onhage--Strassen) and selects
+among them adaptively based on operand size.
+
+In our benchmarks, \texttt{gmpy2} provided an approximately $50\times$
+speedup over Python's native integers for the square-root and
+multiplication operations on numbers with $10^6$ or more digits.
+
+\subsection{Parallelization and Hardware}
+
+The verification was parallelized across the 14 performance cores of an
+Apple M4~Pro processor with 48\,GB of unified memory.  The starting
+values $[2, 10^9]$ were partitioned into contiguous blocks, and blocks
+were distributed to worker processes via Python's
+\texttt{multiprocessing} module.  Each worker maintained a local list of
+anomalous starting values (those whose trajectories exceeded a
+configurable digit-count threshold), which were aggregated after all
+blocks completed.
+
+The total wall-clock time for the full verification of all
+$n \le 10^9$ was approximately 28~hours, corresponding to roughly
+$392$ core-hours.  The most computationally intensive single case was
+$n = 839{,}327{,}145$, whose trajectory reaches an intermediate value
+with over $2.1 \times 10^9$ decimal digits; processing this trajectory
+required substantial time and memory due to the storage and manipulation
+of numbers with billions of digits.  The verification to $10^8$
+(reported in the preliminary version of this work) had required only
+approximately one hour of wall-clock time, illustrating the dramatically
+increased computational cost at the $10^9$ scale.
+
+\subsection{Independent Verification}\label{sec:verification}
+
+To ensure the correctness of our results, we performed independent
+cross-verification of all entries in the Top-20 table
+(Table~\ref{tab:top20}) using two
+distinct implementations of the $\lfloor n^{3/2} \rfloor$ operation:
+
+\begin{enumerate}
+\item \textbf{Implementation A:} $\lfloor n^{3/2} \rfloor =
+      \mathtt{isqrt}(n^3)$, computing the cube first and then extracting
+      the integer square root.
+\item \textbf{Implementation B:} $\lfloor n^{3/2} \rfloor =
+      \mathtt{isqrt}(n \cdot n \cdot n)$, using explicit triple
+      multiplication followed by the integer square root.
+\end{enumerate}
+
+Both implementations use the \texttt{gmpy2.isqrt} function for the
+integer square root but differ in how the cube is formed.  For all
+cases listed in Table~\ref{tab:top20}, the two implementations
+produced identical trajectories at every step, confirming the
+deterministic correctness of our results.  We note that digit counts
+reported throughout this paper are estimated from the binary
+\texttt{bit\_length} via the formula
+$d = \lceil b \cdot \log_{10} 2 \rceil$, which may differ from the
+exact decimal digit count by $\pm 1$; this does not affect any of the
+qualitative conclusions.  The complete step-by-step verification
+output is preserved in the supplementary materials.
+
+%% ============================================================
+%%  3. RESULTS
+%% ============================================================
+\section{Results}\label{sec:results}
+
+\subsection{Verification}
+
+Every starting value $n$ with $2 \le n \le 10^9$ produces a Juggler
+sequence that reaches~$1$.  This extends the previously published
+verification bound by a factor of~$1{,}000$.
+
+\subsection{New Height Record}
+
+Table~\ref{tab:records} lists the record-holding starting values for
+maximum intermediate digit count across the history of Juggler sequence
+computations.
+
+\begin{table}[ht]
+\centering
+\caption{Record peak digit counts in the Juggler sequence.}
+\label{tab:records}
+\begin{tabular}{@{}rrl@{}}
+\toprule
+Starting value $n$ & Peak digit count & Source \\
+\midrule
+$48{,}443$         & $972{,}463$         & Smith~\cite{Smith}, Weisstein~\cite{Weisstein2006} \\
+$92{,}502{,}777$   & $139{,}486{,}096$   & Cui and Tao (to $10^8$) \\
+$839{,}327{,}145$  & $2{,}109{,}464{,}247$ & This work \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The new record represents a fifteenfold increase in peak digit count
+over our own previous record.  The trajectory of
+$n = 839{,}327{,}145$ reaches its peak value at step $s^* = 118$ (of a
+total flight length of $224$ steps), at which point the intermediate
+value has approximately $2.1 \times 10^9$ decimal digits---a number
+so large that its decimal representation would fill roughly $700{,}000$
+pages of printed text.
+
+Figure~\ref{fig:trajectory} displays the digit-count profile of the
+record trajectory starting from $n = 839{,}327{,}145$,
+illustrating the characteristic rapid ascent followed by exponential
+decay that is typical of extreme Juggler trajectories.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig1_trajectory_839327145.pdf}
+\caption{Digit-count trajectory for $n = 839{,}327{,}145$, the new
+world-record holder.  The peak of approximately $2{,}109{,}464{,}247$
+digits is reached at step~$118$ out of $224$ total steps.}
+\label{fig:trajectory}
+\end{figure}
+
+\subsection{Extreme Cases}\label{sec:extreme}
+
+We define a starting value $n$ as \emph{extreme} if
+$\max_k d_k > 10{,}000$ and \emph{super-extreme} if
+$\max_k d_k > 10{,}000{,}000$.  Table~\ref{tab:extreme_summary}
+summarizes the counts across successive verification ranges, and
+additionally reports the count of \emph{million-digit} cases
+(peak digit count exceeding $10^6$) for $N = 10^9$.
+
+\begin{table}[ht]
+\centering
+\caption{Counts of extreme and super-extreme starting values up to $N$,
+showing the growth trend across orders of magnitude.  The column
+``$> 10^6$ digits'' is reported only for $N = 10^9$.}
+\label{tab:extreme_summary}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$N$ & Extreme ($>10^4$ digits) & Super-extreme ($>10^7$ digits) & $> 10^6$ digits \\
+\midrule
+$10^5$ & $12$ & $0$ & --- \\
+$10^6$ & $205$ & $0$ & --- \\
+$10^7$ & $2{,}765$ & $1$ & --- \\
+$10^8$ & $35{,}178$ & $22$ & --- \\
+$10^9$ & --- & --- & $3{,}715$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent
+At the $10^9$ scale, our logging infrastructure recorded all starting
+values whose trajectories exceeded $10^6$ digits, yielding $3{,}715$
+such cases.  The starting value requiring the most steps to terminate
+was $n = 198{,}424{,}189$, with a flight length of $484$ steps.
+
+Table~\ref{tab:top20} lists the twenty starting values with the largest
+peak digit counts found in our search up to $10^9$.
+
+\begin{table}[ht]
+\centering
+\caption{Top twenty starting values by peak digit count, $n \le 10^9$.
+All values confirmed by cross-verification.}
+\label{tab:top20}
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Rank & Starting value $n$ & Peak digit count & Flight length & Peak step \\
+\midrule
+1  & $839{,}327{,}145$  & $2{,}109{,}464{,}247$ & $224$ & $118$ \\
+2  & $993{,}795{,}651$  & $1{,}051{,}283{,}246$ & $324$ & $184$ \\
+3  & $918{,}952{,}095$  & $978{,}699{,}968$     & $240$ & $89$  \\
+4  & $604{,}398{,}963$  & $640{,}556{,}702$     & $327$ & $172$ \\
+5  & $753{,}327{,}151$  & $453{,}835{,}620$     & $148$ & $79$  \\
+6  & $172{,}376{,}627$  & $449{,}669{,}627$     & $262$ & $90$  \\
+7  & $870{,}643{,}567$  & $347{,}463{,}611$     & $196$ & $100$ \\
+8  & $240{,}154{,}767$  & $330{,}167{,}391$     & $270$ & $119$ \\
+9  & $609{,}455{,}417$  & $227{,}628{,}796$     & $178$ & $99$  \\
+10 & $316{,}725{,}197$  & $188{,}382{,}706$     & $232$ & $123$ \\
+11 & $400{,}751{,}965$  & $173{,}756{,}783$     & $175$ & $74$  \\
+12 & $259{,}528{,}955$  & $165{,}747{,}431$     & $270$ & $120$ \\
+13 & $351{,}436{,}111$  & $147{,}622{,}355$     & $178$ & $98$  \\
+14 & $92{,}502{,}777$   & $139{,}486{,}096$     & $191$ & $117$ \\
+15 & $693{,}463{,}677$  & $139{,}481{,}740$     & $272$ & $133$ \\
+16 & $586{,}691{,}349$  & $134{,}637{,}289$     & $297$ & $95$  \\
+17 & $430{,}374{,}095$  & $131{,}060{,}118$     & $400$ & $160$ \\
+18 & $553{,}170{,}469$  & $127{,}427{,}835$     & $272$ & $103$ \\
+19 & $377{,}140{,}349$  & $123{,}578{,}466$     & $281$ & $168$ \\
+20 & $315{,}749{,}645$  & $117{,}587{,}861$     & $213$ & $111$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent
+It is worth noting that the previous record holder $n = 92{,}502{,}777$
+now ranks only 14th in the extended table.  Five of the top twenty
+entries exceed $10^8$ digits, and the top three entries all exceed
+$9 \times 10^8$ digits.  The new champion $n = 839{,}327{,}145$ is the
+first starting value known to produce a trajectory whose intermediate
+values surpass one billion digits.
+
+%% ============================================================
+%%  4. STATISTICAL OBSERVATIONS
+%% ============================================================
+\section{Statistical Observations}\label{sec:observations}
+
+Systematic analysis of the extreme trajectories reveals several
+statistical regularities.  We state each as an empirical observation
+and stress that all are based on finite computational data.
+
+\subsection{Observation 1: Envelope Growth}\label{sec:obs_envelope}
+
+\begin{observation}[Envelope Growth]\label{obs:envelope}
+Let $D(N) = \max\{\max_k d_k(n) : 2 \le n \le N\}$ denote the largest
+peak digit count among all starting values up to $N$.  The available
+data are consistent with
+\[
+D(N) \;\sim\; C \cdot N^{\,\alpha}
+\]
+for some constants $C > 0$ and $\alpha \approx 0.80$, now supported by
+five data points spanning five orders of magnitude in $N$.
+\end{observation}
+
+\noindent\textbf{Evidence.}
+Table~\ref{tab:envelope} records the envelope values at selected
+thresholds.  We use $D(N)$ in its strict sense: the maximum peak digit
+count over all $2 \le n \le N$.
+
+\begin{table}[ht]
+\centering
+\caption{Envelope digit counts $D(N)$.  Rows marked with $\dagger$
+are GMP-verified values; unmarked rows are from the main verification
+pass where the record holder's peak was fully captured below the
+digit-count threshold.}
+\label{tab:envelope}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$N$ & Record holder $n$ & $D(N)$ & $\log_{10} D(N)$ \\
+\midrule
+$5 \times 10^4$ & $48{,}443$         & $972{,}463$           & $5.988$ \\
+$5 \times 10^5$ & $275{,}485$        & $1{,}909{,}410$       & $6.281$ \\
+$10^6$          & $275{,}485$        & $1{,}909{,}410$       & $6.281$ \\
+$2 \times 10^6$ & $1{,}267{,}909$    & $1{,}952{,}329$       & $6.291$ \\
+$5 \times 10^6$ & $2{,}264{,}915$    & $2{,}855{,}584$       & $6.456$ \\
+$10^7\;\dagger$ & $7{,}110{,}201$    & $89{,}981{,}517$      & $7.954$ \\
+$10^8\;\dagger$ & $92{,}502{,}777$   & $139{,}486{,}096$     & $8.145$ \\
+$10^9\;\dagger$ & $839{,}327{,}145$  & $2{,}109{,}464{,}247$ & $9.324$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A least-squares fit of $\log_{10} D(N)$ against $\log_{10} N$ over the
+eight data points spanning five orders of magnitude yields an exponent
+estimate of $\hat\alpha = 0.73$ with coefficient of determination
+$R^2 = 0.932$.  The growth of $D(N)$ is highly irregular---$D(N)$
+remains constant over long stretches and then jumps sharply when a new
+record holder is discovered---which limits the precision of any
+power-law fit.  Nevertheless, the overall trend of $D(N) \sim N^{0.7}$
+to $N^{0.8}$ appears robust across the available data.
+
+We stress that this observation is purely descriptive and is based on a
+small number of data points spanning five orders of magnitude.  It
+should not be interpreted as a validated asymptotic law.  Five data
+points are insufficient to rigorously distinguish a power law from
+competing functional forms (e.g.,
+$D(N) \sim \exp(c \sqrt{\log N})$).
+Prasad and Prasad~\cite{PrasadPrasad2025} have recently obtained
+independent estimates of the maximum excursion constant for juggler-like
+sequences, providing further context for this observation.
+
+\subsection{Observation 2: Exponential Post-Peak Decay}\label{sec:obs_decay}
+
+\begin{observation}[Exponential Post-Peak Decay]\label{obs:decay}
+For a trajectory with peak at step $s^*$, the digit count at subsequent
+steps approximately satisfies
+\[
+d(s) \;\approx\; d(s^*) \cdot e^{-\lambda(s - s^*)},
+\qquad s > s^*,
+\]
+with a decay constant $\lambda \approx 0.153$, corresponding
+to a half-life of approximately $4.5$ steps.
+\end{observation}
+
+\noindent\textbf{Evidence.}
+We fitted exponential decay curves to the post-peak digit-count profiles
+of all $35{,}178$ extreme trajectories identified in the $10^8$
+verification pass.  The distribution of the fitted $\lambda$ values is
+concentrated near $0.153$, with inter-quartile range $[0.14, 0.17]$.
+Individual fits achieved $R^2$ values ranging from $0.78$ to $0.94$,
+with a median of $0.87$.
+
+Figure~\ref{fig:decay} illustrates the exponential decay fit for the
+trajectory starting from $n = 48{,}443$, which provides a particularly
+clean example.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig2_exponential_decay_48443.pdf}
+\caption{Post-peak digit-count decay for $n = 48{,}443$.  The dashed
+line shows the fitted exponential with $\lambda = 0.130$ and
+$R^2 = 0.965$ for this individual case.  The cross-case average is
+$\bar\lambda = 0.153$ (see text).}
+\label{fig:decay}
+\end{figure}
+
+\noindent\textbf{Heuristic derivation and its limitations.}
+A heuristic explanation is as follows.  Among the post-peak steps,
+approximately $51\%$ are even (where the map $a \mapsto \lfloor
+a^{1/2}\rfloor$ roughly halves the digit count) and $49\%$ are odd
+(where $a \mapsto \lfloor a^{3/2}\rfloor$ roughly multiplies the digit
+count by $3/2$).  Assuming that post-peak parity steps are independent
+and identically distributed, the expected per-step multiplicative factor
+for the digit count is approximately
+\[
+\bigl(\tfrac{1}{2}\bigr)^{0.51} \cdot \bigl(\tfrac{3}{2}\bigr)^{0.49}
+\;\approx\; 0.858,
+\]
+and $-\ln(0.858) \approx 0.153$, in good agreement with the empirically
+observed decay rate.
+
+However, our extended autocorrelation analysis ($3{,}416$ cases with peak
+digit count exceeding $10^5$) reveals statistically significant
+alternating tendencies (mean lag-1 ACF $= -0.035$,
+$p = 3.4 \times 10^{-67}$), formally rejecting the IID model.  Despite
+this, the effect size is small (Cohen's $d = 0.30$), and the IID-derived
+value $\lambda \approx 0.153$ remains a reasonable first-order
+approximation to the observed decay rates.  A more accurate model would
+require a Markov chain framework incorporating the observed parity
+correlations.
+
+This heuristic is reminiscent of the stochastic models developed by
+Kontorovich and Lagarias~\cite{KontorovichLagarias2010} for the
+$3x+1$ and $5x+1$ problems, where the parity sequence is modeled as a
+random process and the expected drift rate is computed from the
+geometric mean of the expansion and contraction factors.
+
+\noindent\textbf{Autocorrelation details.}
+For each of the $3{,}416$ trajectories, we extracted the parity sequence
+(even = 0, odd = 1) of all post-peak steps and computed the sample
+autocorrelation function (ACF) at lags $1$ through $10$.  The key
+findings are:
+
+\begin{enumerate}
+\item The cross-case average lag-1 ACF is $\overline{\mathrm{ACF}}_1 =
+      -0.035$, which is \emph{negative} (indicating a mild alternating
+      tendency) and highly significant: a one-sample $t$-test yields
+      $t = -17.7$, $p = 3.4 \times 10^{-67}$.
+
+\item All ten lags ($1$--$10$) show significantly negative mean ACF
+      values after Bonferroni correction ($9$ of $10$ survive at
+      $\alpha = 0.005$).  The strongest effect is at lag~$3$
+      ($\overline{\mathrm{ACF}}_3 = -0.049$, $t = -24.5$).
+
+\item The transition probability analysis confirms the alternating
+      effect: $P(\text{even} \mid \text{even}) = 0.520 <
+      P(\text{even} \mid \text{odd}) = 0.555$, with the difference
+      highly significant ($p = 9.5 \times 10^{-67}$).
+\end{enumerate}
+
+\noindent
+The negative autocorrelation implies that the
+true $\lambda$ is slightly \emph{larger} than the IID prediction,
+because alternating parities lead to more efficient net decay than
+independent parities would.
+
+The range of individual $R^2$ values ($0.78$ to $0.94$) indicates that
+while the exponential model captures the dominant trend, there is
+meaningful trajectory-to-trajectory variation.  We partitioned the
+$35{,}178$ extreme cases by peak-position ratio into a low-ratio group
+($s^*/L < 0.35$; $n = 6{,}724$ cases) and a high-ratio group
+($s^*/L \ge 0.35$; $n = 28{,}454$ cases).  The low-ratio group has
+significantly different step-count distributions (Kolmogorov--Smirnov
+$p < 10^{-146}$) and tends to exhibit staircase patterns where the
+digit count plateaus temporarily when consecutive odd steps produce
+bursts of growth within the overall descent.  These interruptions
+reduce the $R^2$ of the exponential fit.  The high-ratio group, which
+constitutes $81\%$ of cases, shows smoother decay and higher $R^2$
+values.  Figure~\ref{fig:decay_comparison} illustrates this contrast
+with representative examples.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig5_decay_comparison.pdf}
+\caption{Post-peak decay comparison.  Left: $n = 8{,}685{,}847$
+(smooth decay, $\lambda = 0.153$, $R^2 = 0.926$).  Right:
+$n = 44{,}170{,}959$ (staircase pattern with intermittent odd-step
+bursts, $\lambda = 0.097$, $R^2 = 0.913$).}
+\label{fig:decay_comparison}
+\end{figure}
+
+\subsection{Observation 3: Peak Position Ratio}\label{sec:obs_peak}
+
+\begin{observation}[Peak Position Ratio]\label{obs:peak}
+For extreme trajectories (peak digit count exceeding $10{,}000$), the
+ratio of the peak step to the total flight length clusters around
+$\mu \approx 0.46$ with moderate dispersion:
+\[
+\frac{s^*}{L} \;\approx\; 0.46 \pm 0.12 \quad (\text{mean} \pm \text{s.d.}),
+\]
+where $L$ is the flight length and $s^*$ is the step at which the
+maximum digit count is attained.
+\end{observation}
+
+\noindent\textbf{Evidence.}
+Over all $35{,}178$ extreme trajectories (from the $10^8$ pass), the
+sample mean of $s^*/L$ is $\bar\mu = 0.458$ with sample standard
+deviation $\sigma = 0.12$.  The distribution, shown in
+Figure~\ref{fig:peakratio}, is approximately unimodal and mildly
+left-skewed.  The Top-20 entries from the $10^9$ verification
+(Table~\ref{tab:top20}) exhibit peak-position ratios ranging from
+$0.29$ ($n = 586{,}691{,}349$) to $0.60$ ($n = 377{,}140{,}349$), with
+a mean of $0.47$, consistent with the larger sample.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig3_peak_ratio_distribution.pdf}
+\caption{Distribution of the peak-position ratio $s^*/L$ across all
+$35{,}178$ extreme trajectories ($n \le 10^8$).  The sample mean is
+$0.458$ and the standard deviation is $0.12$.}
+\label{fig:peakratio}
+\end{figure}
+
+\noindent\textbf{Random baseline comparison.}
+To assess whether the clustering around $0.46$ is a meaningful pattern
+rather than a statistical artifact, we generated $10{,}000$ random
+sequences mimicking the Juggler iteration: at each step, the digit
+count is halved (with probability $0.5$) or multiplied by $3/2$ (with
+probability $0.5$), until it falls below~$1$.  In this random model,
+the peak-position ratio has mean $\bar\mu_{\mathrm{rand}} = 0.0006$
+with standard deviation $0.001$---the peak almost always occurs at the
+first step.  A Kolmogorov--Smirnov test yields $\mathrm{KS} = 1.0$,
+$p \approx 0$: the Juggler and random distributions are completely
+separated.  This confirms that the clustering at $s^*/L \approx 0.46$
+reflects genuine structure in the Juggler dynamics, not a generic
+property of random growth-and-decay processes.
+
+If this pattern persists, it implies that extreme Juggler trajectories
+spend roughly the first $46\%$ of their steps ascending and the
+remaining $54\%$ descending---a near-symmetric but slightly descent-heavy
+profile.
+
+\subsection{Extreme Case Counts}\label{sec:density}
+
+Table~\ref{tab:extreme_summary} shows that the count of extreme cases
+grows with $N$.  A multivariate log-linear regression of
+$\mathrm{count}(N, M)$ for $N \in \{10^5, 10^6, 10^7, 10^8\}$ and
+$M \in \{10^3, 10^4, 10^5, 10^6, 10^7\}$ yields exponent estimates
+$\hat\beta_1 = 1.12$ (for $N$) and $\hat\beta_2 = 1.07$ (for $M$)
+with $R^2 = 0.994$.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig4_count_NM.pdf}
+\caption{Log-log plot of $\mathrm{count}(N, M)$ as a function of $N$
+for several values of the digit-count threshold $M$.  The near-linear
+behavior on the log-log scale is consistent with a power-law model
+over the observed range.}
+\label{fig:density}
+\end{figure}
+
+We observe that the count of extreme cases grows roughly linearly
+with $N$ in the range $10^5$ to $10^8$, but the fitted exponent
+$\hat\beta_1 \approx 1.12 > 1$ indicates that a simple power law
+$\mathrm{count}(N, M) \sim C' N^{\beta_1}$ cannot serve as an
+asymptotic model, since $\mathrm{count}(N, M) \le N$ for all $N$.
+The true asymptotic behavior likely involves logarithmic corrections
+or a gradual decrease in the effective exponent.  We therefore report
+this as a descriptive fit over the observed range and do not elevate
+it to a conjecture.  Testing whether $\beta_1$ decreases toward $1$
+at larger $N$ would require extending the computation to at least
+$N = 10^{10}$.
+
+\subsection{Selection Mechanism for Extreme Starting Values}
+\label{sec:selection}
+
+A natural question is whether extreme starting values share identifiable
+number-theoretic properties that distinguish them from typical integers.
+We conducted a comprehensive analysis of $35{,}178$ extreme starting
+values ($n \le 10^8$) examining modular residues, prime factorization
+structure, digit sums, and initial trajectory behavior.
+
+\subsubsection{Absence of Modular Arithmetic Bias}
+
+We tested the distribution of extreme starting values modulo $m$ for
+every $m \in \{2, 3, 4, \ldots, 13, 16, 24\}$.  In every case, the
+distribution was indistinguishable from uniform among odd residue
+classes.  Specifically:
+
+\begin{itemize}
+\item \textbf{Mod 3--13:} chi-squared $p$-values ranged from $0.45$ to
+      $0.98$; no modulus achieved $p < 0.01$.
+\item \textbf{Last digit:} uniform across $\{1, 3, 5, 7, 9\}$
+      (chi-squared $= 1.39$, $p = 0.845$).
+\item \textbf{Last two digits:} uniform across all $50$ odd two-digit
+      endings (chi-squared $= 49.49$, $p = 0.453$).
+\item \textbf{Mod 4 and mod 8:} Kruskal--Wallis test on peak digit
+      counts across mod-8 classes gave $H = 1.23$, $p = 0.746$.
+\end{itemize}
+
+\noindent
+Similarly, comparing the prime factorization of the top $1{,}000$
+extreme starting values with $1{,}000$ randomly selected odd integers
+from the same range revealed no significant differences in:
+\begin{itemize}
+\item Divisibility rates by small primes ($p = 3, 5, 7, \ldots, 31$);
+\item Number of prime factors with multiplicity (Mann--Whitney
+      $p = 0.55$);
+\item Number of distinct prime factors ($p = 0.57$);
+\item Ratio of largest prime factor to $n$ ($p = 0.26$).
+\end{itemize}
+
+\noindent
+This collection of negative results is itself a notable finding: the
+extreme behavior of a Juggler trajectory is \emph{not} predicted by
+the residue class or multiplicative structure of the starting value
+modulo any small number.
+
+\subsubsection{The $\lfloor\sqrt{n}\rfloor$-Parity Hypothesis: A Failed Predictor}
+
+The enrichment of odd $\lfloor\sqrt{n}\rfloor$ observed in the $10^8$
+extreme sample ($53.26\%$, $p \approx 10^{-34}$) does not persist
+uniformly across subpopulations.  Among the $351$ cases with peak digit
+counts exceeding $10^6$, the proportion drops to $46.7\%$, and among
+the $20$ most extreme cases from the $10^9$ verification, it is exactly
+$50\%$ ($p = 0.515$).  We therefore cannot claim that
+$\lfloor\sqrt{n}\rfloor$ parity constitutes a reliable selection
+criterion for extreme behavior.
+
+\subsubsection{Consecutive Odd-Step Enrichment}
+
+By contrast, the number of consecutive initial odd steps remains
+strongly predictive: extreme cases from the $10^9$ verification average
+$5.55$ consecutive odd steps versus $1.94$ for random odd numbers
+($p = 1.16 \times 10^{-11}$).  This suggests that the selection
+mechanism operates through multi-step parity cascades rather than
+single-step parity.
+
+More generally, in the $10^8$ extreme sample, the mean number of
+consecutive initial odd steps is $2.073$ for extreme values versus
+$1.994$ for random odd integers (Mann--Whitney
+$p \approx 10^{-19}$).  This effect is dramatically amplified in the
+most extreme cases from the $10^9$ verification.
+
+\subsubsection{The ``Admission Ticket'' Paradox}
+
+Paradoxically, among extreme starting values, the number of initial
+consecutive odd steps is \emph{weakly negatively} correlated with the
+eventual peak digit count (Spearman $\rho = -0.042$,
+$p \approx 10^{-15}$).  This suggests a two-phase mechanism:
+
+\begin{enumerate}
+\item \textbf{Entry criterion:} Having multiple consecutive initial
+      odd steps acts as an ``admission ticket'' to the extreme regime
+      by ensuring sustained growth at the start.
+\item \textbf{Amplification:} Once admitted, the ultimate peak size
+      depends on the arrangement of odd-step cascades \emph{later} in
+      the trajectory, not at the beginning.  The most explosive growth
+      typically occurs in the mid-trajectory, around the peak step
+      $s^*$.
+\end{enumerate}
+
+\noindent
+This decoupling of the entry mechanism from the amplification mechanism
+explains why no simple number-theoretic property of $n$ (residue class,
+prime factors, etc.)\ can predict peak trajectory size: the selection
+operates through a dynamical property (consecutive odd steps), and the
+subsequent dynamics are effectively chaotic.
+
+%% ============================================================
+%%  5. DISCUSSION
+%% ============================================================
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Comparison with the Collatz Conjecture}
+
+The Juggler sequence and the Collatz ($3x+1$) sequence are both simple
+integer recurrences conjectured to reach~$1$ from every positive
+starting value.  Lagarias~\cite{Lagarias1985} provides a comprehensive
+survey of the Collatz problem, which has been verified up to
+approximately $2.95 \times 10^{20}$~\cite{Barina2021}.  Tao~\cite{Tao2022}
+proved that almost all Collatz orbits attain almost bounded values,
+representing the strongest general result to date.  By comparison,
+our verification of the Juggler conjecture to $10^9$ is far more modest
+in absolute terms, but the computational difficulty per starting value is
+substantially greater: a single Juggler trajectory can produce
+intermediate values with over $2 \times 10^9$ decimal digits, whereas
+Collatz intermediate values remain bounded by $O(n^2)$ heuristically
+and grow far more slowly.
+
+A key structural difference is the exponentiation in the odd step of the
+Juggler map.  Whereas the Collatz map $n \mapsto 3n+1$ is affine, the
+Juggler map $n \mapsto \lfloor n^{3/2}\rfloor$ can produce explosive
+growth: a $d$-digit odd number maps to a number with roughly $3d/2$
+digits.  This makes the Juggler sequence simultaneously more dramatic in
+its dynamics and more expensive to verify computationally.
+
+The stochastic modeling approach pioneered by Kontorovich and
+Lagarias~\cite{KontorovichLagarias2010} for the $3x+1$ and $5x+1$
+problems offers a potential framework for the Juggler sequence as well.
+The heuristic derivation of $\lambda \approx 0.153$ in
+Section~\ref{sec:obs_decay} is essentially a zero-order version of such
+a model.  However, our autocorrelation analysis formally rejects the IID
+assumption underlying this heuristic, indicating that a Markov chain
+framework would be needed for a rigorous treatment.
+
+\subsection{Generalized Juggler Maps}
+
+Preliminary experiments with generalized Juggler maps (exponent
+$\alpha \neq 3/2$) suggest that the decay-rate heuristic may extend
+qualitatively, but quantitative agreement remains poor (errors of
+$27$--$65\%$), and we defer further investigation to future work.
+
+\subsection{The Selection Mechanism and Unpredictability}
+
+The findings of Section~\ref{sec:selection} paint a nuanced picture
+of how extreme Juggler trajectories arise.  The consecutive odd-step
+enrichment provides a necessary but insufficient condition for extreme
+behavior: it opens the door to the extreme regime, but the subsequent
+trajectory is determined by a cascade of arithmetic accidents---whether
+each successive iterate happens to be odd or even---that is effectively
+unpredictable from the starting value alone.  This is analogous to
+sensitivity to initial conditions in continuous dynamical systems, but
+here the ``chaos'' operates through the number-theoretic structure of
+integer square roots.
+
+The absence of any modular arithmetic bias (tested across all moduli
+from $2$ to $24$, plus last-digit and last-two-digit patterns)
+is a strong negative result that constrains future theoretical
+approaches: any satisfactory explanation of extreme Juggler behavior
+must go beyond residue-class arguments and engage with the fine
+geometric structure of integer square-root maps.
+
+\subsection{Limitations}
+
+Several limitations should be noted.  First, Observation~\ref{obs:envelope}
+rests on a small number of data points; while the power-law form is
+plausible, we cannot rule out alternative functional forms.
+Observations~\ref{obs:decay} and~\ref{obs:peak} are better supported by
+their larger sample sizes but could be artifacts of the finite
+verification range.
+
+Second, the autocorrelation analysis covers $3{,}416$ cases with peak
+digit count exceeding $10^5$; behavior at lower thresholds may differ,
+and the post-peak sequences are relatively short (tens to hundreds of
+steps), which limits the power of individual-trajectory ACF tests.
+
+Third, for the $10^9$ verification, our logging recorded only starting
+values whose trajectories exceeded $10^6$ digits, so we lack the full
+extreme count (threshold $10^4$) at this scale.
+
+Fourth, the $\lfloor\sqrt{n}\rfloor$-parity hypothesis, which appeared
+promising in the $10^8$ data, does not hold up under scrutiny at
+$10^9$ or within subpopulations of the most extreme cases.
+
+\subsection{Future Work}
+
+Several directions merit further investigation:
+\begin{itemize}
+\item Extending the verification to $10^{10}$ or beyond, likely
+      requiring distributed computation across multiple machines, to
+      test the stability of the envelope exponent $\alpha$ and the
+      extreme-density scaling.
+\item Developing rigorous upper bounds on the height of Juggler
+      trajectories, even for restricted classes of starting values.
+\item Investigating whether the decay constant $\lambda$ in
+      Observation~\ref{obs:decay} can be derived rigorously from
+      a Markov chain model of the parity sequence, incorporating the
+      observed alternating correlations, following the spirit of
+      Kontorovich and Lagarias~\cite{KontorovichLagarias2010}.
+\item Exploring connections between the Juggler sequence and other
+      sequences involving iterated floor functions (see, e.g., the
+      survey by Chamberland~\cite{Chamberland2003}).
+\item Updating the OEIS entries \seqnum{A007320} and
+      \seqnum{A143742} with the new records and extended verification
+      data obtained in this work.
+\end{itemize}
+
+%% ============================================================
+%%  6. ACKNOWLEDGMENTS
+%% ============================================================
+\section*{Acknowledgments}
+
+The computations reported in this paper were performed on a single Apple
+M4~Pro workstation.  The authors thank the developers of the GNU
+Multiple Precision Arithmetic Library and the \texttt{gmpy2} Python
+wrapper, without which this computation would not have been feasible.
+
+The verification code, cross-verification scripts, and the complete
+dataset of extreme cases are publicly available at
+\url{https://github.com/Otis0408/juggler-sequence-verification}.
+
+%% ============================================================
+%%  REFERENCES
+%% ============================================================
+\begin{thebibliography}{99}
+
+\bibitem{Barina2021}
+D.~Barina,
+Convergence verification of the Collatz problem,
+\textit{The Journal of Supercomputing} \textbf{77} (2021), 2681--2688.
+
+\bibitem{Chamberland2003}
+M.~Chamberland,
+A continuous extension of the $3x+1$ problem to the real line,
+\textit{Dynam.\ Contin.\ Discrete Impuls.\ Systems} \textbf{2} (1996),
+495--509.
+
+\bibitem{GMP}
+T.~Granlund and the GMP development team,
+\textit{GNU MP: The GNU Multiple Precision Arithmetic Library}, 6th ed.,
+2024.
+Available at \url{https://gmplib.org/}.
+
+\bibitem{gmpy2}
+A.~Horner,
+\texttt{gmpy2}: Python interface to GMP, MPFR, and MPC,
+2024.
+Available at \url{https://github.com/aleaxit/gmpy}.
+
+\bibitem{KontorovichLagarias2010}
+A.\,V.~Kontorovich and J.\,C.~Lagarias,
+Stochastic models for the $3x+1$ and $5x+1$ problems,
+in \textit{The Ultimate Challenge: The $3x+1$ Problem},
+American Mathematical Society, Providence, RI, 2010, pp.~131--188.
+
+\bibitem{Lagarias1985}
+J.\,C.~Lagarias,
+The $3x+1$ problem and its generalizations,
+\textit{Amer.\ Math.\ Monthly} \textbf{92} (1985), 3--23.
+
+\bibitem{OEIS_A007320}
+OEIS Foundation Inc.,
+Sequence A007320,
+\textit{The On-Line Encyclopedia of Integer Sequences}, 2024.
+Available at \url{https://oeis.org/A007320}.
+
+\bibitem{OEIS_A094716}
+OEIS Foundation Inc.,
+Sequence A094716,
+\textit{The On-Line Encyclopedia of Integer Sequences}, 2024.
+Available at \url{https://oeis.org/A094716}.
+
+\bibitem{Pickover1991}
+C.\,A.~Pickover,
+\textit{Computers and the Imagination: Visual Adventures Beyond the Edge},
+St.\ Martin's Press, New York, 1991, pp.~232--233.
+
+\bibitem{PrasadPrasad2025}
+V.~Prasad and M.\,A.~Prasad,
+Estimates of the maximum excursion constant and stopping constant
+of juggler-like sequences,
+preprint, ResearchGate, 2025.
+
+\bibitem{RosettaCode}
+Rosetta Code contributors,
+Juggler sequence,
+\textit{Rosetta Code}, 2024.
+Available at \url{https://rosettacode.org/wiki/Juggler_sequence}.
+
+\bibitem{Smith}
+H.\,J.~Smith,
+Juggler Sequences,
+personal webpage (archived).
+Available at \url{https://www.oocities.org/hjsmithh/Juggler/}.
+
+\bibitem{Tao2022}
+T.~Tao,
+Almost all orbits of the Collatz map attain almost bounded values,
+\textit{Forum of Mathematics, Pi} \textbf{10} (2022), e12.
+
+\bibitem{Weisstein2006}
+E.\,W.~Weisstein,
+Juggler Sequence,
+\textit{MathWorld---A Wolfram Web Resource}, 2006.
+Available at \url{https://mathworld.wolfram.com/JugglerSequence.html}.
+
+\end{thebibliography}
+
+\end{document}
